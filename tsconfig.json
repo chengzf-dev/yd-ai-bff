@@ -6,8 +6,8 @@
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
     "esModuleInterop": true,
-    "module": "NodeNext",
-    "moduleResolution": "nodenext",
+    "module": "commonjs",
+    "moduleResolution": "node",
     "allowSyntheticDefaultImports": true,
     "skipLibCheck": true,
     "baseUrl": "./",
@@ -15,7 +15,8 @@
     "paths": {
       "@interfaces/*": ["interface/*"],
       "@config/*": ["config/*"],
-      "@middlewares/*": ["middlewares/*"]
+      "@middlewares/*": ["middlewares/*"],
+      "@root/*": ["./*"]
     }
   },
   "include": ["**/*.ts"],

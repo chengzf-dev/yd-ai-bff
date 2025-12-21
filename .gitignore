@@ -15,7 +15,7 @@ dist/
 .aws-sam/
 
 # Lambda layer dependencies
-layer/nodejs/node_modules/
+# layer/nodejs/node_modules/
 
 # Logs
 logs/

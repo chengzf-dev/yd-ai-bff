@@ -3,8 +3,11 @@ version = 0.1
 stack_name = "yd-ai-bff-sam"
 resolve_s3 = true
 s3_prefix = "yd-ai-bff-sam"
-region = "us-west-2"
-confirm_changeset = true
+confirm_changeset = false
 capabilities = "CAPABILITY_IAM"
 disable_rollback = true
 image_repositories = []
+parameter_overrides = "DatabaseUrl=\"postgresql://postgres:u447252129@172.31.20.172:5432/postgres?schema=public\" VpcSubnetIds=\"subnet-031c7dca5e93dc277,subnet-043f22a835a242d1b,subnet-0fd6d906afb7ac0bc\" VpcId=\"vpc-06f805501b91cff63\""
+
+[default.global.parameters]
+region = "us-east-1"

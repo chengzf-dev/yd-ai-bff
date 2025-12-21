@@ -24,48 +24,60 @@ rm -rf layer/
 mkdir -p dist/
 mkdir -p layer/nodejs
 
-# 使用webpack构建应用
-echo "🏗️ Building application with webpack..."
-yarn run build
+# 2. Build the function code
+echo "🔨 Building function code..."
+rm -rf dist
+npm run build
 
-# 设置 Lambda Layer
-# echo "📦 Setting up Lambda layer..."
-# cat > layer/nodejs/package.json << EOF
-# {
-#   "dependencies": {
-#     "awilix": "^12.0.5",
-#     "awilix-koa": "^11.1.0",
-#     "co": "^4.6.0",
-#     "koa": "^3.0.0",
-#     "koa-router": "^13.0.1",
-#     "koa-static": "^5.0.0",
-#     "koa-swig": "^2.2.1",
-#     "koa2-connect-history-api-fallback": "^0.1.3",
-#     "lodash": "^4.17.21",
-#     "module-alias": "^2.2.3",
-#     "serverless-http": "^3.2.0"
-#   }
-# }
-# EOF
+# Copy the generated Prisma Client engine to dist
+# tsc compiles the TS files in generated/client to dist/generated/client
+# but we need to manually copy the binary engine
+echo "📦 Copying Prisma engine and client to dist..."
+mkdir -p dist/generated/client
+# Copy EVERYTHING from generated/client to dist/generated/client
+# This includes index.js, default.js, package.json, and the engines
+cp -r generated/client/* dist/generated/client/
 
-# 在layer中安装依赖
-cd layer/nodejs
-echo "📦 Installing layer dependencies..."
-yarn install --production --frozen-lockfile
+echo "🔍 Verifying dist/generated/client:"
+ls -F dist/generated/client/
 
-echo "📊 Final layer size:"
-du -sh node_modules/
-cd ../../
+# 3. Create the layer with production dependencies
+echo "📦 Creating layer..."
+# Clean up previous build artifacts for layer
+rm -rf layer/nodejs/node_modules
+rm -rf layer/nodejs/package.json
+rm -rf layer/nodejs/yarn.lock
 
+# Prepare nodejs directory for the layer
+mkdir -p layer/nodejs
+cp package.json layer/nodejs/
+# If you have yarn.lock, copy it too
+if [ -f yarn.lock ]; then
+    cp yarn.lock layer/nodejs/
+fi
 
-# 执行 sam build 和部署
+# Create Makefile for SAM to build the layer
+# We don't need the complex .prisma handling anymore because the client is bundled in the function code
+# But we still need @prisma/client (the package) in the layer as it provides the runtime library
+cat <<EOF > layer/Makefile
+build-NodeModulesLayer:
+	mkdir -p \$(ARTIFACTS_DIR)/nodejs
+	cp nodejs/package.json \$(ARTIFACTS_DIR)/nodejs/
+	cp nodejs/yarn.lock \$(ARTIFACTS_DIR)/nodejs/
+	cd \$(ARTIFACTS_DIR)/nodejs && yarn install --production
+	
+	# Verify @prisma/client is present
+	echo "🔍 Verifying @prisma/client:"
+	ls -Fd \$(ARTIFACTS_DIR)/nodejs/node_modules/@prisma/client/ || echo "❌ @prisma/client not found"
+EOF
+
 echo "🚀 Running sam build..."
 sam build --skip-pull-image
 
 if [ $? -eq 0 ]; then
     if [ "$ENV" = "production" ] || [ "$ENV" = "test" ]; then
         echo "🚀 Deploying to production..."
-        sam deploy -g
+        sam deploy
     else
         echo "🌍 Starting local API..."
         sam local start-api --warm-containers EAGER

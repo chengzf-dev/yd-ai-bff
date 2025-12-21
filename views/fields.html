@@ -67,6 +67,10 @@
     </table>
 
     <script>
+        function getApiPrefix() {
+            return window.location.pathname.startsWith('/dev') ? '/dev' : '';
+        }
+
         async function createField() {
             const name = document.getElementById('name').value;
             const label = document.getElementById('label').value;
@@ -74,7 +78,7 @@
 
             if (!name) return alert('Name is required');
 
-            const res = await fetch('/api/fields', {
+            const res = await fetch(getApiPrefix() + '/api/fields', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ name, label, type })
@@ -89,7 +93,7 @@
 
         async function deleteField(id) {
             if (!confirm('Are you sure?')) return;
-            const res = await fetch('/api/fields/' + id, {
+            const res = await fetch(getApiPrefix() + '/api/fields/' + id, {
                 method: 'DELETE'
             });
             const data = await res.json();
